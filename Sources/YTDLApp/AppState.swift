@@ -18,11 +18,24 @@ final class AppState {
     var version = ""
     var presets: [Preset]
     var selectedPresetID: UUID?
+    /// Готовые файлы, новые сверху. Хранятся между запусками.
+    var history: [HistoryEntry] = []
+    var settingsOpen = false
+    var settingsTab: SettingsTab = .format
+    /// Ссылка, которая сейчас лежит в буфере обмена (если там ссылка).
+    var clipboardLink: String?
+
+    enum SettingsTab: String, CaseIterable, Identifiable {
+        case format = "Формат", subtitles = "Субтитры", processing = "Обработка", saving = "Сохранение"
+        var id: Self { self }
+    }
 
     let executable = YTDLP.locate()
     let maxConcurrent = 2
 
     @ObservationIgnored private var analyzeToken = 0
+    @ObservationIgnored private var clipboardChange = -1
+    private static let historyKey = "history"
     private static let optionsKey = "options"
     private static let presetsKey = "presets"
     private static let selectedPresetKey = "selectedPreset"
@@ -43,6 +56,10 @@ final class AppState {
             presets = Preset.builtIn
             let current = options
             selectedPresetID = presets.first { current == current.applying($0.options) }?.id
+        }
+        if let data = defaults.data(forKey: Self.historyKey),
+           let saved = try? JSONDecoder().decode([HistoryEntry].self, from: data) {
+            history = saved
         }
         if let exe = executable {
             Task {
@@ -136,11 +153,38 @@ final class AppState {
         return YTDLP.commandLine(YTDLP.arguments(options, urls: shown, custom: customSelection))
     }
 
+    /// Показывать экран видео: ссылку уже открыли (идёт анализ, есть ответ или ошибка) или ссылок несколько.
+    var showsVideo: Bool {
+        guard !urls.isEmpty else { return false }
+        return isAnalyzing || analyzeError != nil || currentInfo != nil || urls.count > 1
+    }
+
     func pasteAndAnalyze() {
         guard let text = NSPasteboard.general.string(forType: .string)?
             .trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return }
-        urlText = text
+        receive(text)
+    }
+
+    /// Текст из буфера, перетаскивания или «Открыть»: достаёт ссылки и запускает анализ.
+    func receive(_ text: String) {
+        let found = text.matches(of: #/https?://\S+/#).map { String($0.output) }
+        urlText = (found.isEmpty ? [text.trimmingCharacters(in: .whitespacesAndNewlines)] : found).joined(separator: " ")
         analyze()
+    }
+
+    /// Проверяет буфер обмена — только если он изменился с прошлого раза.
+    func refreshClipboard() {
+        let pb = NSPasteboard.general
+        guard pb.changeCount != clipboardChange else { return }
+        clipboardChange = pb.changeCount
+        clipboardLink = pb.string(forType: .string)
+            .flatMap { $0.firstMatch(of: #/https?://\S+/#) }
+            .map { String($0.output) }
+    }
+
+    func closeLink() {
+        urlText = ""
+        analyzeError = nil
     }
 
     func analyze() {
@@ -163,6 +207,12 @@ final class AppState {
                 let decoder = JSONDecoder()
                 decoder.keyDecodingStrategy = .convertFromSnakeCase
                 let decoded = try decoder.decode(MediaInfo.self, from: result.out)
+                // Фрагмент относится к конкретному видео: у новой ссылки начинаем с целого.
+                if url != infoURL {
+                    options.cutSection = false
+                    options.sectionStart = ""
+                    options.sectionEnd = ""
+                }
                 info = decoded
                 infoURL = url
                 customVideo = decoded.videoFormats.first?.formatId ?? ""
@@ -177,11 +227,16 @@ final class AppState {
         let list = urls
         guard !list.isEmpty else { return }
         let custom = customSelection
+        let single = list.count == 1 ? currentInfo : nil
+        let label = options.shortLabel(single)
+        let length = options.sectionLength(duration: single?.duration)
         for url in list {
-            let title = (list.count == 1 ? currentInfo?.title : nil) ?? url
+            let title = single?.title ?? url
             let args = YTDLP.arguments(options, urls: [url], custom: custom)
-            let item = DownloadItem(title: title, arguments: args, outputDir: options.outputDir)
+            let item = DownloadItem(title: title, arguments: args, outputDir: options.outputDir,
+                                    thumbnail: single?.thumbnailURL?.absoluteString, label: label, sectionLength: length)
             item.onFinish = { [weak self] in self?.pump() }
+            item.onFileReady = { [weak self] item, path in self?.record(item, path: path) }
             queue.append(item)
         }
         pump()
@@ -212,5 +267,46 @@ final class AppState {
 
     func cancelAll() {
         queue.forEach { $0.cancel() }
+    }
+
+    // MARK: Недавние
+
+    private func record(_ item: DownloadItem, path: String) {
+        guard let attrs = try? FileManager.default.attributesOfItem(atPath: path) else { return }
+        history.removeAll { $0.path == path }
+        let title = item.files.count > 1 ? ((path as NSString).lastPathComponent as NSString).deletingPathExtension : item.title
+        history.insert(HistoryEntry(title: title, label: item.label, path: path, thumbnail: item.thumbnail,
+                                    bytes: (attrs[.size] as? NSNumber)?.int64Value ?? 0, finishedAt: Date()), at: 0)
+        if history.count > 50 { history.removeLast(history.count - 50) }
+        saveHistory()
+    }
+
+    func forget(_ entry: HistoryEntry) {
+        history.removeAll { $0.id == entry.id }
+        saveHistory()
+    }
+
+    func clearHistory() {
+        history.removeAll()
+        saveHistory()
+    }
+
+    private func saveHistory() {
+        if let data = try? JSONEncoder().encode(history) {
+            UserDefaults.standard.set(data, forKey: Self.historyKey)
+        }
+    }
+
+    static func reveal(_ paths: [String], fallback: String) {
+        let urls = paths.map { URL(fileURLWithPath: $0) }.filter { FileManager.default.fileExists(atPath: $0.path) }
+        if urls.isEmpty {
+            NSWorkspace.shared.open(URL(fileURLWithPath: fallback))
+        } else {
+            NSWorkspace.shared.activateFileViewerSelecting(urls)
+        }
+    }
+
+    static func open(_ path: String) {
+        NSWorkspace.shared.open(URL(fileURLWithPath: path))
     }
 }

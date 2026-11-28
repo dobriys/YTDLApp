@@ -136,6 +136,72 @@ enum YTDLP {
     }
 }
 
+// MARK: - Разбор вывода
+
+extension YTDLP {
+    struct Progress: Equatable {
+        var fraction: Double?
+        var speed: String
+        var eta: String
+        var position: String
+        var title: String
+    }
+
+    /// Разбирает строку из --progress-template. nil — это не строка прогресса.
+    static func parseProgress(_ line: String) -> Progress? {
+        guard line.hasPrefix(progressMarker) else { return nil }
+        // Название идёт последним и само может содержать «|».
+        let parts = line.dropFirst(progressMarker.count)
+            .split(separator: "|", maxSplits: 5, omittingEmptySubsequences: false)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+        guard parts.count >= 6 else { return nil }
+        func value(_ s: String) -> String { s == "NA" || s.hasPrefix("Unknown") ? "" : s }
+        let (index, total) = (value(parts[3]), value(parts[4]))
+        return Progress(
+            fraction: Double(parts[0].replacingOccurrences(of: "%", with: "").trimmingCharacters(in: .whitespaces)).map { $0 / 100 },
+            speed: value(parts[1]),
+            eta: value(parts[2]),
+            position: index.isEmpty ? "" : (total.isEmpty ? index : "\(index) из \(total)"),
+            title: value(parts[5])
+        )
+    }
+
+    struct FfmpegProgress: Equatable {
+        var seconds: Double
+        var bytes: Double?
+    }
+
+    /// Строка ffmpeg («frame=… size= 13568KiB time=00:00:56.82 …»). Её пишет yt-dlp
+    /// при скачивании фрагмента — своего процента у него тогда нет.
+    static func parseFfmpeg(_ line: String) -> FfmpegProgress? {
+        guard let t = line.firstMatch(of: #/time=(\d+):(\d{2}):(\d{2}(?:\.\d+)?)/#),
+              let h = Double(t.1), let m = Double(t.2), let sec = Double(t.3) else { return nil }
+        let bytes = line.firstMatch(of: #/size=\s*(\d+)\s*(?:KiB|kB)/#).flatMap { Double($0.1) }.map { $0 * 1024 }
+        return FfmpegProgress(seconds: h * 3600 + m * 60 + sec, bytes: bytes)
+    }
+
+    private static let stages: [String: String] = [
+        "Merger": "Склейка видео и звука",
+        "ExtractAudio": "Извлечение аудио",
+        "EmbedThumbnail": "Встраивание обложки",
+        "ThumbnailsConvertor": "Подготовка обложки",
+        "Metadata": "Запись метаданных",
+        "EmbedSubtitle": "Встраивание субтитров",
+        "SubtitlesConvertor": "Конвертация субтитров",
+        "SponsorBlock": "Поиск спонсорских вставок",
+        "ModifyChapters": "Вырезание фрагментов",
+        "VideoRemuxer": "Перепаковка",
+        "VideoConvertor": "Конвертация",
+    ]
+
+    /// Название этапа постобработки по строке вида «[Merger] …», иначе nil.
+    static func stage(_ line: String) -> String? {
+        guard line.hasPrefix("["), let close = line.firstIndex(of: "]") else { return nil }
+        let tag = String(line[line.index(after: line.startIndex)..<close])
+        return stages[tag] ?? (tag.hasPrefix("Fixup") ? "Исправление файла" : nil)
+    }
+}
+
 /// Режет поток байтов на строки (yt-dlp пишет и \n, и \r).
 final class LineSplitter {
     private var buffer = Data()

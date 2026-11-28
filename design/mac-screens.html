@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@300&family=Mulish:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    --mist:#F6F3F5; --paper:#FFFFFF; --ink:#1C1320; --muted:#6E6170; --line:#E6DEE5;
+    --crimson:#D81B4A; --wine:#8C0F4D; --blush:#FBE4EA; --leaf:#178A5E;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Mulish, sans-serif; background: #DCD6DB; color: var(--ink); width: 2420px; padding: 56px 64px 64px; }
+  .board-title { font-family: Nunito; font-weight: 300; font-size: 44px; letter-spacing: -0.02em; }
+  .board-lead { margin-top: 10px; font-size: 19px; color: var(--muted); max-width: 95ch; line-height: 1.5; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1120px); gap: 56px 52px; margin-top: 44px; }
+  figcaption { margin-top: 18px; font-size: 17px; line-height: 1.5; color: var(--muted); max-width: 90ch; }
+  figcaption b { display: block; color: var(--ink); font-size: 19px; font-weight: 600; margin-bottom: 4px; }
+
+  .win { width: 1120px; height: 740px; border-radius: 12px; overflow: hidden; background: var(--mist);
+         box-shadow: 0 0 0 1px rgba(0,0,0,.14), 0 30px 70px rgba(40,10,30,.28); display: flex; flex-direction: column; }
+  .titlebar { height: 56px; flex: none; display: flex; align-items: center; padding: 0 18px; gap: 18px; }
+  .lights { display: flex; gap: 8px; }
+  .lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .lights i:nth-child(1) { background: #FF5F57; } .lights i:nth-child(2) { background: #FEBC2E; } .lights i:nth-child(3) { background: #28C840; }
+  .wordmark { font-family: Nunito; font-weight: 300; font-size: 24px; letter-spacing: -0.02em; }
+  .spacer { flex: 1; }
+  .tb-note { font-size: 13px; color: var(--muted); }
+  .tb-btn { height: 32px; padding: 0 12px; border-radius: 8px; display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: var(--ink); }
+  .tb-btn svg { width: 18px; height: 18px; }
+  .tb-btn.on { background: var(--ink); color: var(--mist); }
+  .body { flex: 1; display: grid; grid-template-columns: 1fr 340px; min-height: 0; }
+  .body.inspector { grid-template-columns: 1fr 400px; }
+  .main { padding: 6px 32px 0; position: relative; min-height: 0; }
+  .side { background: var(--paper); border-left: 1px solid var(--line); padding: 18px 20px; overflow: hidden; }
+  .side-title { font-family: Nunito; font-weight: 300; font-size: 26px; letter-spacing: -0.01em; display: flex; justify-content: space-between; align-items: baseline; }
+  .side-title span { font-family: Mulish; font-size: 13px; color: var(--crimson); font-weight: 600; }
+
+  /* Обложки — нарисованный пейзаж вместо настоящего кадра. */
+  .art { background:
+      radial-gradient(circle at 72% 36%, #FFE09A 0 8%, transparent 8.5%),
+      linear-gradient(168deg, transparent 58%, #43305C 58.4%),
+      linear-gradient(197deg, transparent 64%, #263457 64.4%),
+      linear-gradient(180deg, #FFA36E, #E85C7C 55%, #7B3E92); }
+  .art.b { filter: hue-rotate(150deg) saturate(.9); }
+  .art.c { filter: hue-rotate(-60deg); }
+  .art.d { filter: hue-rotate(80deg) saturate(.8); }
+  .gray { filter: grayscale(1) brightness(.8); }
+
+  h3 { font-size: 16px; font-weight: 600; margin: 22px 2px 10px; }
+  .hint { font-size: 14px; color: var(--muted); line-height: 1.5; }
+  kbd { font-family: Mulish; font-size: 12px; font-weight: 700; padding: 2px 6px; border-radius: 5px; background: var(--mist); border: 1px solid var(--line); color: var(--muted); }
+
+  /* Экран 1 */
+  .empty { max-width: 620px; margin: 70px auto 0; text-align: center; }
+  .empty h1 { font-family: Nunito; font-weight: 300; font-size: 48px; letter-spacing: -0.02em; line-height: 1.1; }
+  .linkbar { margin-top: 30px; display: flex; gap: 10px; }
+  .linkbar .field { flex: 1; height: 58px; border-radius: 16px; background: var(--paper); border: 1.5px solid var(--line); display: flex; align-items: center; padding: 0 18px; font-size: 17px; color: var(--muted); }
+  .btn { height: 58px; padding: 0 24px; border-radius: 16px; background: var(--crimson); color: #fff; font-weight: 700; font-size: 17px; display: flex; align-items: center; gap: 10px; }
+  .btn kbd { background: rgba(255,255,255,.18); border-color: transparent; color: #fff; }
+  .clip { margin-top: 16px; border-radius: 16px; background: var(--blush); padding: 14px 18px; display: flex; align-items: center; gap: 12px; text-align: left; }
+  .clip .t { flex: 1; font-size: 15px; color: var(--wine); }
+  .clip .t b { font-weight: 700; }
+  .clip .go { font-weight: 700; color: var(--crimson); font-size: 15px; }
+  .drop { margin-top: 26px; border-radius: 20px; border: 2px dashed #D4C7D2; height: 150px; display: grid; place-items: center; color: var(--muted); font-size: 15px; }
+  .drop b { display: block; font-family: Nunito; font-weight: 300; font-size: 26px; color: var(--ink); margin-bottom: 4px; }
+
+  .list-item { display: flex; gap: 12px; align-items: center; padding: 10px 0; }
+  .list-item + .list-item { border-top: 1px solid var(--line); }
+  .thumb { width: 72px; height: 42px; border-radius: 9px; flex: none; position: relative; overflow: hidden; }
+  .li-text { flex: 1; min-width: 0; }
+  .li-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .li-meta { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .li-meta.ok { color: var(--leaf); font-weight: 600; }
+  .li-meta.proc { color: var(--wine); font-weight: 600; }
+  .reveal { font-size: 12.5px; font-weight: 600; color: var(--crimson); flex: none; }
+  .stripes::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(120deg, transparent 0 8px, rgba(255,255,255,.3) 8px 16px); }
+
+  /* Экран 2 */
+  .head { display: flex; gap: 26px; margin-top: 4px; }
+  .cover { width: 400px; height: 225px; border-radius: 18px; flex: none; position: relative; overflow: hidden; }
+  .badge { position: absolute; right: 10px; bottom: 10px; background: rgba(20,10,20,.72); color: #fff; font-size: 13px; font-weight: 700; padding: 3px 8px; border-radius: 7px; }
+  .meta { flex: 1; padding-top: 6px; }
+  .title { font-size: 24px; font-weight: 600; line-height: 1.25; }
+  .channel { margin-top: 6px; font-size: 16px; color: var(--muted); }
+  .facts { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .fact { font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 9px; background: var(--paper); color: var(--muted); }
+  .newlink { margin-top: 18px; font-size: 14px; color: var(--muted); }
+  .newlink b { color: var(--crimson); font-weight: 700; }
+  .tickets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .ticket { background: var(--paper); border-radius: 16px; padding: 13px 14px 12px; border: 2px solid transparent; }
+  .ticket.on { border-color: var(--crimson); background: var(--blush); }
+  .ticket .q { font-family: Nunito; font-weight: 300; font-size: 30px; letter-spacing: -0.02em; line-height: 1.1; }
+  .ticket.on .q { color: var(--wine); }
+  .ticket .k { font-size: 12.5px; color: var(--muted); margin-top: 4px; line-height: 1.35; min-height: 34px; }
+  .ticket .s { font-size: 13px; font-weight: 700; margin-top: 2px; }
+  .ticket.on .s { color: var(--wine); }
+  .row { display: flex; gap: 10px; margin-top: 12px; }
+  .pill { flex: 1; height: 50px; background: var(--paper); border-radius: 14px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; font-size: 15px; }
+  .pill small { color: var(--muted); font-size: 14px; }
+  .switch { width: 40px; height: 24px; border-radius: 99px; background: #D8CED6; position: relative; flex: none; }
+  .switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; }
+  .switch.on { background: var(--crimson); }
+  .switch.on::after { left: 19px; }
+  .bottom { position: absolute; left: 32px; right: 32px; bottom: 22px; display: flex; align-items: center; gap: 18px; }
+  .cmd { flex: 1; font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cmd b { color: var(--crimson); font-family: Mulish; font-weight: 700; margin-left: 8px; }
+  .cta { height: 58px; padding: 0 28px; border-radius: 999px; background: var(--crimson); color: #fff; display: flex; align-items: center; gap: 12px; font-size: 18px; font-weight: 700; box-shadow: 0 10px 24px rgba(216,27,74,.32); }
+  .cta svg { width: 22px; height: 22px; }
+  .cta kbd { background: rgba(255,255,255,.2); border-color: transparent; color: #fff; }
+
+  /* Боковая панель загрузок */
+  .dev { position: relative; height: 169px; border-radius: 16px; overflow: hidden; margin-top: 14px; }
+  .dev .layer { position: absolute; inset: 0; }
+  .dev .color { clip-path: inset(0 58% 0 0); }
+  .dev .edge { position: absolute; top: 0; bottom: 0; left: 42%; width: 3px; background: #fff; box-shadow: 0 0 12px 3px rgba(255,255,255,.7); }
+  .dev .pct { position: absolute; left: 14px; bottom: 2px; font-family: Nunito; font-weight: 300; font-size: 52px; color: #fff; letter-spacing: -0.03em; text-shadow: 0 2px 12px rgba(0,0,0,.35); }
+  .dev-title { margin-top: 10px; font-size: 15px; font-weight: 600; line-height: 1.3; }
+  .dev-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 13px; color: var(--muted); }
+  .stop { height: 30px; padding: 0 12px; border-radius: 99px; border: 1.5px solid var(--line); font-size: 13px; font-weight: 700; color: var(--ink); display: flex; align-items: center; }
+  .side h3 { margin: 18px 0 2px; font-size: 14px; }
+
+  /* Экран 3: инспектор настроек */
+  .insp { background: var(--paper); border-left: 1px solid var(--line); padding: 18px 24px; overflow: hidden; }
+  .insp-title { display: flex; justify-content: space-between; align-items: center; }
+  .insp-title .wordmark { font-size: 26px; }
+  .close { width: 28px; height: 28px; border-radius: 50%; background: var(--mist); display: grid; place-items: center; color: var(--muted); font-size: 16px; }
+  .preset { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; background: var(--mist); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+  .preset b { font-weight: 700; }
+  .preset span { color: var(--crimson); font-weight: 700; }
+  .tabs { display: flex; gap: 4px; margin-top: 14px; background: var(--mist); padding: 4px; border-radius: 11px; }
+  .tabs i { font-style: normal; flex: 1; text-align: center; font-size: 13px; font-weight: 600; padding: 6px 0; border-radius: 8px; color: var(--muted); }
+  .tabs i.on { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .gname { font-size: 14px; font-weight: 600; margin: 16px 0 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { height: 32px; padding: 0 12px; border-radius: 10px; background: var(--mist); display: flex; align-items: center; font-size: 13.5px; font-weight: 600; }
+  .chip.on { background: var(--ink); color: #fff; }
+  .chip.add { background: none; border: 1.5px dashed #CDBFCB; color: var(--muted); }
+  .tg { display: flex; justify-content: space-between; align-items: center; height: 40px; font-size: 14px; }
+  .tg + .tg { border-top: 1px solid var(--line); }
+
+  /* Экран 4: тёмная тема */
+  .dark { --mist:#17111A; --paper:#231A26; --ink:#F4EEF3; --muted:#A99BA8; --line:#352A38; --crimson:#FF4D6D; --wine:#FF8FA3; --blush:#3A1A28; --leaf:#4CC38A; color: var(--ink); }
+  .dark .lights i { opacity: .9; }
+  .scrub { margin-top: 12px; position: relative; height: 54px; border-radius: 12px; overflow: hidden; }
+  .scrub .frames { position: absolute; inset: 0; display: flex; gap: 2px; }
+  .scrub .frames i { flex: 1; filter: brightness(.45) saturate(.6); }
+  .scrub .sel { position: absolute; top: 0; bottom: 0; left: 22%; right: 38%; border: 3px solid var(--crimson); border-radius: 11px; }
+  .scrub .grip { position: absolute; top: 50%; width: 6px; height: 22px; margin-top: -11px; border-radius: 4px; background: #fff; }
+  .times { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .times b { color: var(--ink); font-weight: 700; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-tune" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v12M6 11l6 6 6-6M5 20h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-side" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 5v14" stroke="currentColor" stroke-width="2"/></symbol>
+</svg>
+
+<h1 class="board-title">Загрузчик для Mac: новый дизайн</h1>
+<p class="board-lead">Тот же стиль, что у Android-версии: малиновый из иконки, Nunito Light и Mulish, «билеты» качества и обложка, которая проявляется при скачивании. Раскладка — под широкое окно: слева ссылка и видео, справа постоянная колонка загрузок. Пять вкладок настроек убраны в панель, которая открывается по кнопке.</p>
+
+<div class="grid">
+  <!-- 1. Пустое окно -->
+  <figure>
+    <div class="win">
+      <div class="titlebar">
+        <div class="lights"><i></i><i></i><i></i></div>
+        <span class="wordmark">Загрузчик</span>
+        <span class="spacer"></span>
+        <span class="tb-note">yt-dlp 2026.11.23</span>
+        <span class="tb-btn"><svg><use href="#i-tune"/></svg>Настройки</span>
+        <span class="tb-btn"><svg><use href="#i-side"/></svg></span>
+      </div>
+      <div class="body">
+        <div class="main">
+          <div class="empty">
+            <h1>Что скачаем?</h1>
+            <div class="linkbar">
+              <div class="field">Ссылка на видео, плейлист или канал</div>
+              <div class="btn">Открыть <kbd>↩</kbd></div>
+            </div>
+            <div class="clip"><span class="t">В буфере обмена: <b>youtu.be/8kDv2Xn4sLc</b></span><span class="go">Вставить <kbd>⌘V</kbd></span></div>
+            <div class="drop"><div><b>Или перетащите ссылку сюда</b>из адресной строки браузера</div></div>
+            <p class="hint" style="margin-top:14px">Можно несколько ссылок через пробел — скачаются по очереди с одними настройками.</p>
+          </div>
+        </div>
+        <div class="side">
+          <div class="side-title">Загрузки</div>
+          <p class="hint" style="margin-top:8px">Сейчас ничего не качается.</p>
+          <h3>Недавние</h3>
+          <div class="list-item"><div class="thumb art b"></div><div class="li-text"><div class="li-title">Как устроен двигатель Стирлинга</div><div class="li-meta">1080p, 212 МБ</div></div><span class="reveal">Показать</span></div>
+          <div class="list-item"><div class="thumb art c"></div><div class="li-text"><div class="li-title">Ночной эфир: джаз без перерыва</div><div class="li-meta">mp3, 86 МБ</div></div><span class="reveal">Показать</span></div>
+          <div class="list-item"><div class="thumb art d"></div><div class="li-text"><div class="li-title">Лекция 4. Теория графов</div><div class="li-meta">m4a, 41 МБ</div></div><span class="reveal">Показать</span></div>
+          <div class="list-item"><div class="thumb art"></div><div class="li-text"><div class="li-title">Закат над Эльбрусом, таймлапс</div><div class="li-meta">2160p, 1,1 ГБ</div></div><span class="reveal">Показать</span></div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>1. Пустое окно</b>Крупное поле для ссылки. Ссылку из буфера видно сразу — на Mac приложению это разрешено. Ссылку можно просто перетащить из браузера. Справа — недавние файлы, «Показать» открывает их в Finder.</figcaption>
+  </figure>
+
+  <!-- 2. Видео найдено -->
+  <figure>
+    <div class="win">
+      <div class="titlebar">
+        <div class="lights"><i></i><i></i><i></i></div>
+        <span class="wordmark">Загрузчик</span>
+        <span class="spacer"></span>
+        <span class="tb-note">yt-dlp 2026.11.23</span>
+        <span class="tb-btn"><svg><use href="#i-tune"/></svg>Настройки</span>
+        <span class="tb-btn"><svg><use href="#i-side"/></svg></span>
+      </div>
+      <div class="body">
+        <div class="main">
+          <div class="head">
+            <div class="cover art"><span class="badge">18:42</span></div>
+            <div class="meta">
+              <div class="title">Как устроен двигатель Стирлинга</div>
+              <div class="channel">Физика наглядно</div>
+              <div class="facts"><span class="fact">YouTube</span><span class="fact">до 2160p</span><span class="fact">субтитры: ru, en</span><span class="fact">12 глав</span></div>
+              <div class="newlink">Другая ссылка? <b>Вставить ⌘V</b></div>
+            </div>
+          </div>
+          <h3>Что скачать</h3>
+          <div class="tickets">
+            <div class="ticket"><div class="q">2160p</div><div class="k">Лучшее видео</div><div class="s">~1,2 ГБ</div></div>
+            <div class="ticket on"><div class="q">1080p</div><div class="k">1080p с субтитрами</div><div class="s">~212 МБ</div></div>
+            <div class="ticket"><div class="q">mp3</div><div class="k">Музыка mp3</div><div class="s">~17 МБ</div></div>
+            <div class="ticket"><div class="q">m4a</div><div class="k">Подкаст / лекция</div><div class="s">~12 МБ</div></div>
+            <div class="ticket"><div class="q">720p</div><div class="k">Экономно</div><div class="s">~96 МБ</div></div>
+          </div>
+          <div class="row">
+            <div class="pill">Только фрагмент <span class="switch"></span></div>
+            <div class="pill">Субтитры <small>ru, en ›</small></div>
+            <div class="pill">Папка <small>Загрузки ›</small></div>
+          </div>
+          <div class="bottom">
+            <div class="cmd">yt-dlp -f 'bv*[height&lt;=1080]+ba/b' -S res,ext:mp4:m4a --write-subs --sub-langs ru,en --embed-subs … <b>Скопировать</b></div>
+            <div class="cta"><svg><use href="#i-down"/></svg>Скачать 1080p <kbd>⌘↩</kbd></div>
+          </div>
+        </div>
+        <div class="side">
+          <div class="side-title">Загрузки <span>Очистить</span></div>
+          <div class="dev">
+            <div class="layer art c gray"></div>
+            <div class="layer art c color"></div>
+            <div class="edge"></div>
+            <div class="pct">42%</div>
+          </div>
+          <div class="dev-title">Ночной эфир: джаз без перерыва</div>
+          <div class="dev-meta"><span>3,1 МБ/с, осталось 48 с</span><span class="stop">Остановить</span></div>
+          <h3>Дальше</h3>
+          <div class="list-item"><div class="thumb art d stripes"></div><div class="li-text"><div class="li-title">Лекция 5. Деревья и пути</div><div class="li-meta proc">Склеиваю видео и звук</div></div></div>
+          <div class="list-item"><div class="thumb art gray"></div><div class="li-text"><div class="li-title">Закат над Эльбрусом</div><div class="li-meta">В очереди</div></div></div>
+          <h3>Готово</h3>
+          <div class="list-item"><div class="thumb art b"></div><div class="li-text"><div class="li-title">Лекция 4. Теория графов</div><div class="li-meta ok">m4a, 41 МБ</div></div><span class="reveal">Показать</span></div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>2. Видео найдено</b>Обложка и название рядом, под ними пять «билетов» с размером файла. Команда для терминала — тонкой строкой внизу, с кнопкой «Скопировать». Справа обложка текущей загрузки проявляется в цвет.</figcaption>
+  </figure>
+
+  <!-- 3. Настройки -->
+  <figure>
+    <div class="win">
+      <div class="titlebar">
+        <div class="lights"><i></i><i></i><i></i></div>
+        <span class="wordmark">Загрузчик</span>
+        <span class="spacer"></span>
+        <span class="tb-note">yt-dlp 2026.11.23</span>
+        <span class="tb-btn on"><svg><use href="#i-tune"/></svg>Настройки</span>
+        <span class="tb-btn"><svg><use href="#i-side"/></svg></span>
+      </div>
+      <div class="body inspector">
+        <div class="main">
+          <div class="head">
+            <div class="cover art" style="width:330px;height:186px"><span class="badge">18:42</span></div>
+            <div class="meta">
+              <div class="title">Как устроен двигатель Стирлинга</div>
+              <div class="channel">Физика наглядно</div>
+            </div>
+          </div>
+          <h3>Что скачать</h3>
+          <div class="tickets" style="grid-template-columns:repeat(4,1fr)">
+            <div class="ticket"><div class="q">2160p</div><div class="k">Лучшее видео</div><div class="s">~1,2 ГБ</div></div>
+            <div class="ticket on"><div class="q">1080p</div><div class="k">1080p с субтитрами</div><div class="s">~212 МБ</div></div>
+            <div class="ticket"><div class="q">mp3</div><div class="k">Музыка mp3</div><div class="s">~17 МБ</div></div>
+            <div class="ticket"><div class="q">720p</div><div class="k">Экономно</div><div class="s">~96 МБ</div></div>
+          </div>
+          <div class="bottom" style="justify-content:flex-end">
+            <div class="cta"><svg><use href="#i-down"/></svg>Скачать 1080p <kbd>⌘↩</kbd></div>
+          </div>
+        </div>
+        <div class="insp">
+          <div class="insp-title"><span class="wordmark">Настройки загрузки</span><span class="close">✕</span></div>
+          <div class="preset"><span style="color:inherit"><b>1080p с субтитрами</b>, изменён</span><span>Сохранить в пресет</span></div>
+          <div class="tabs"><i class="on">Формат</i><i>Субтитры</i><i>Обработка</i><i>Сохранение</i></div>
+          <div class="gname">Что скачать</div>
+          <div class="chips"><span class="chip">Лучшее видео</span><span class="chip on">Ограничить качество</span><span class="chip">Только звук</span><span class="chip">Выбрать формат</span></div>
+          <div class="gname">Качество не выше</div>
+          <div class="chips"><span class="chip">2160</span><span class="chip">1440</span><span class="chip on">1080</span><span class="chip">720</span><span class="chip">480</span><span class="chip">360</span></div>
+          <div class="gname">Формат файла</div>
+          <div class="chips"><span class="chip">как есть</span><span class="chip on">mp4</span><span class="chip">mkv</span><span class="chip">webm</span></div>
+          <div class="gname">Языки субтитров</div>
+          <div class="chips"><span class="chip on">русский</span><span class="chip on">английский</span><span class="chip add">Добавить</span></div>
+          <div class="gname" style="margin-top:14px">Быстрые переключатели</div>
+          <div class="tg">Встроить обложку <span class="switch on"></span></div>
+          <div class="tg">Добавить главы <span class="switch on"></span></div>
+          <div class="tg">Вырезать рекламные вставки <span class="switch"></span></div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>3. Настройки</b>Открываются панелью справа, а не вкладками на пол-окна. Внутри четыре раздела и кнопки-варианты вместо списков. Если что-то поменять, рядом с пресетом появится «Сохранить в пресет».</figcaption>
+  </figure>
+
+  <!-- 4. Тёмная тема и фрагмент -->
+  <figure>
+    <div class="win dark">
+      <div class="titlebar">
+        <div class="lights"><i></i><i></i><i></i></div>
+        <span class="wordmark">Загрузчик</span>
+        <span class="spacer"></span>
+        <span class="tb-note">yt-dlp 2026.11.23</span>
+        <span class="tb-btn"><svg><use href="#i-tune"/></svg>Настройки</span>
+        <span class="tb-btn"><svg><use href="#i-side"/></svg></span>
+      </div>
+      <div class="body">
+        <div class="main">
+          <div class="head">
+            <div class="cover art" style="width:330px;height:186px"><span class="badge">18:42</span></div>
+            <div class="meta">
+              <div class="title">Как устроен двигатель Стирлинга</div>
+              <div class="channel">Физика наглядно</div>
+              <div class="facts"><span class="fact">YouTube</span><span class="fact">до 2160p</span></div>
+            </div>
+          </div>
+          <div class="row" style="margin-top:18px"><div class="pill">Только фрагмент <span class="switch on"></span></div></div>
+          <div class="scrub">
+            <div class="frames"><i class="art"></i><i class="art b"></i><i class="art"></i><i class="art c"></i><i class="art"></i><i class="art d"></i><i class="art"></i><i class="art b"></i><i class="art"></i><i class="art c"></i></div>
+            <div class="sel"><span class="grip" style="left:-5px"></span><span class="grip" style="right:-5px"></span></div>
+          </div>
+          <div class="times"><span>с <b>4:07</b></span><span>длина 7:30</span><span>по <b>11:37</b></span></div>
+          <h3>Что скачать</h3>
+          <div class="tickets">
+            <div class="ticket"><div class="q">2160p</div><div class="k">Лучшее видео</div><div class="s">~480 МБ</div></div>
+            <div class="ticket"><div class="q">1080p</div><div class="k">1080p с субтитрами</div><div class="s">~85 МБ</div></div>
+            <div class="ticket on"><div class="q">mp3</div><div class="k">Музыка mp3</div><div class="s">~7 МБ</div></div>
+            <div class="ticket"><div class="q">m4a</div><div class="k">Подкаст / лекция</div><div class="s">~5 МБ</div></div>
+            <div class="ticket"><div class="q">720p</div><div class="k">Экономно</div><div class="s">~38 МБ</div></div>
+          </div>
+          <div class="bottom" style="justify-content:flex-end">
+            <div class="cta"><svg><use href="#i-down"/></svg>Скачать фрагмент mp3 <kbd>⌘↩</kbd></div>
+          </div>
+        </div>
+        <div class="side">
+          <div class="side-title">Загрузки</div>
+          <p class="hint" style="margin-top:8px">Сейчас ничего не качается.</p>
+          <h3>Недавние</h3>
+          <div class="list-item"><div class="thumb art b"></div><div class="li-text"><div class="li-title">Лекция 4. Теория графов</div><div class="li-meta">m4a, 41 МБ</div></div><span class="reveal">Показать</span></div>
+          <div class="list-item"><div class="thumb art c"></div><div class="li-text"><div class="li-title">Ночной эфир: джаз без перерыва</div><div class="li-meta">mp3, 86 МБ</div></div><span class="reveal">Показать</span></div>
+          <div class="list-item"><div class="thumb art d"></div><div class="li-text"><div class="li-title">Лекция 5. Деревья и пути</div><div class="li-meta">1080p, 188 МБ</div></div><span class="reveal">Показать</span></div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>4. Тёмная тема и фрагмент</b>Включается вместе с тёмной темой macOS. Фрагмент выбирается ползунками на ленте кадров, размеры в «билетах» пересчитываются под его длину.</figcaption>
+  </figure>
+</div>
+</body>
+</html>
