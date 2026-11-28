@@ -12,8 +12,12 @@ enum YTDLP {
     }
 
     /// Приложения из Finder не видят Homebrew в PATH — без этого yt-dlp не найдёт ffmpeg и deno.
-    static var environment: [String: String] {
-        var env = ProcessInfo.processInfo.environment
+    static var environment: [String: String] { environment(from: ProcessInfo.processInfo.environment) }
+
+    /// Прокси из окружения убираем: системный (например, ai-proxy через launchctl setenv)
+    /// пропускает страницу YouTube, но не само видео — загрузка вечно висела на «Подключаюсь…».
+    static func environment(from base: [String: String]) -> [String: String] {
+        var env = base.filter { !$0.key.lowercased().hasSuffix("_proxy") }
         env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + (env["PATH"] ?? "/usr/bin:/bin")
         env["PYTHONUNBUFFERED"] = "1"
         env["PYTHONIOENCODING"] = "utf-8"

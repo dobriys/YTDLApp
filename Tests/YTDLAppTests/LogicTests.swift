@@ -103,3 +103,20 @@ private let sample = """
         #expect(back == items)
     }
 }
+
+@Suite struct Environment {
+    /// Системный прокси (например, от ai-proxy) пропускает страницу YouTube,
+    /// но не само видео — загрузка висела на «Подключаюсь…».
+    @Test func dropsInheritedProxy() {
+        let env = YTDLP.environment(from: [
+            "PATH": "/usr/bin",
+            "http_proxy": "http://127.0.0.1:1", "https_proxy": "http://127.0.0.1:1",
+            "HTTP_PROXY": "http://127.0.0.1:1", "HTTPS_PROXY": "http://127.0.0.1:1",
+            "ALL_PROXY": "socks5://127.0.0.1:1", "all_proxy": "socks5://127.0.0.1:1",
+            "HOME": "/Users/x",
+        ])
+        #expect(env.keys.allSatisfy { !$0.lowercased().hasSuffix("_proxy") })
+        #expect(env["HOME"] == "/Users/x")
+        #expect(env["PATH"]!.hasPrefix("/opt/homebrew/bin:"))
+    }
+}
