@@ -86,16 +86,16 @@ private struct InfoHeader: View {
                     }
                 }
                 .padding(.top, 18)
-                // С переносом: при открытой панели настроек места меньше.
-                FlowLayout(spacing: 14) {
-                    Button { state.pasteAndAnalyze() } label: {
-                        HStack(spacing: 6) { Text("Вставить другую ссылку"); Kbd(text: "⇧⌘V") }.fixedSize()
+                // Возврат на первый экран, где вводится ссылка.
+                Button("Вставить другую ссылку") { state.closeLink() }
+                    .buttonStyle(OutlineButtonStyle())
+                    .padding(.top, 18)
+                    .background {
+                        // ⇧⌘V по-прежнему сразу вставляет новую ссылку из буфера.
+                        Button("") { state.pasteAndAnalyze() }
+                            .keyboardShortcut("v", modifiers: [.command, .shift])
+                            .hidden()
                     }
-                    .keyboardShortcut("v", modifiers: [.command, .shift])
-                    Button("Закрыть") { state.closeLink() }
-                }
-                .buttonStyle(LinkButtonStyle())
-                .padding(.top, 18)
             }
             .padding(.top, 6)
             Spacer(minLength: 0)
@@ -129,7 +129,7 @@ private struct ManyLinks: View {
             HStack {
                 Hint(text: "Каждая ссылка скачается отдельно с одними и теми же настройками.")
                 Spacer()
-                Button("Закрыть") { state.closeLink() }.buttonStyle(LinkButtonStyle())
+                Button("Вставить другую ссылку") { state.closeLink() }.buttonStyle(OutlineButtonStyle())
             }
         }
     }
