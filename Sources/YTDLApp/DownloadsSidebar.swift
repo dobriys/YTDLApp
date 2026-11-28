@@ -75,12 +75,13 @@ private struct Hero: View {
 
             Text(item.title).font(.mulish(15, .semibold)).lineLimit(2).padding(.top, 10)
             HStack(spacing: 8) {
-                Text(line).font(.mulish(13)).foregroundStyle(P.muted).lineLimit(2)
+                Text(line).font(.mulish(13)).foregroundStyle(item.notice.isEmpty ? P.muted : P.crimson).lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 Button { showLog = true } label: { Image(systemName: "doc.text") }
                     .buttonStyle(.borderless)
                     .help("Журнал yt-dlp")
-                    .popover(isPresented: $showLog) { LogView(item: item) }
+                    .sheet(isPresented: $showLog) { LogView(item: item, onClose: { showLog = false }) }
                 Button("Остановить") { item.cancel() }.buttonStyle(OutlineButtonStyle())
             }
             .padding(.top, 6)
@@ -89,6 +90,7 @@ private struct Hero: View {
 
     private var line: String {
         if item.status == .processing { return item.stage.isEmpty ? "Обработка" : item.stage }
+        if !item.notice.isEmpty { return item.notice + ". Помогает VPN." }
         let parts = [item.speed, item.eta.isEmpty ? "" : "осталось \(item.eta)", item.position.isEmpty ? "" : "элемент \(item.position)"]
             .filter { !$0.isEmpty }
         return parts.isEmpty ? "Подключаюсь…" : parts.joined(separator: ", ")
@@ -125,7 +127,7 @@ private struct QueueRow: View {
             Button("Журнал yt-dlp") { showLog = true }
             if !item.isActive { Button("Убрать из списка") { state.remove(item) } }
         }
-        .popover(isPresented: $showLog) { LogView(item: item) }
+        .sheet(isPresented: $showLog) { LogView(item: item, onClose: { showLog = false }) }
     }
 }
 

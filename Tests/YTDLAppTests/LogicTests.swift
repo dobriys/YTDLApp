@@ -37,6 +37,13 @@ private let sample = """
         #expect(YTDLP.parseFfmpeg("frame=    1 fps=1.0 size=       0KiB time=N/A bitrate=N/A") == nil)
     }
 
+    @Test func retries() {
+        let line = "[download] Got error: HTTPSConnectionPool(host='rr3---sn-x.googlevideo.com', port=443): Read timed out. (read timeout=20.0). Retrying (3/10)..."
+        #expect(YTDLP.retryNotice(line) == "Сервер с видео не отвечает, повтор 3 из 10")
+        #expect(YTDLP.retryNotice("[download] Got error: Connection reset. Retrying fragment 12 (2/10)...") == "Ошибка сети, повтор 2 из 10")
+        #expect(YTDLP.retryNotice("[download] Destination: x.mp4") == nil)
+    }
+
     @Test func stages() {
         #expect(YTDLP.stage("[Merger] Merging formats into x") == "Склейка видео и звука")
         #expect(YTDLP.stage("[FixupM3u8] Fixing") == "Исправление файла")

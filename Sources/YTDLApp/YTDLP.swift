@@ -180,6 +180,15 @@ extension YTDLP {
         return FfmpegProgress(seconds: h * 3600 + m * 60 + sec, bytes: bytes)
     }
 
+    /// «[download] Got error: … Read timed out … Retrying (3/10)…» → понятная подсказка.
+    /// Так yt-dlp сообщает, что сервер с видео не отвечает и он пробует снова.
+    static func retryNotice(_ line: String) -> String? {
+        guard line.contains("Got error"),
+              let m = line.firstMatch(of: #/Retrying(?: fragment \d+)? \((\d+)/(\d+)\)/#) else { return nil }
+        let what = line.localizedCaseInsensitiveContains("timed out") ? "Сервер с видео не отвечает" : "Ошибка сети"
+        return "\(what), повтор \(m.1) из \(m.2)"
+    }
+
     private static let stages: [String: String] = [
         "Merger": "Склейка видео и звука",
         "ExtractAudio": "Извлечение аудио",

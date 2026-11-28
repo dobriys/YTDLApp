@@ -22,6 +22,8 @@ final class DownloadItem: Identifiable {
     var position = ""
     var stage = ""
     var errorMessage: String?
+    /// Временная проблема, пока yt-dlp сам повторяет попытку («Сервер не отвечает, повтор 2 из 10»).
+    var notice = ""
     var files: [String] = []
     var log: [String] = []
 
@@ -49,6 +51,7 @@ final class DownloadItem: Identifiable {
         case .waiting:
             return "В очереди"
         case .downloading:
+            if !notice.isEmpty { return notice }
             var parts = ["\(Int(progress * 100))%"]
             if !speed.isEmpty { parts.append(speed) }
             if !eta.isEmpty { parts.append("осталось \(eta)") }
@@ -71,7 +74,7 @@ final class DownloadItem: Identifiable {
         cancelled = false
         status = .downloading
         progress = 0
-        speed = ""; eta = ""; position = ""; stage = ""
+        speed = ""; eta = ""; position = ""; stage = ""; notice = ""
         errorMessage = nil
         files = []
         log = []
@@ -137,7 +140,7 @@ final class DownloadItem: Identifiable {
 
     private func finish(code: Int32) {
         process = nil
-        speed = ""; eta = ""; stage = ""
+        speed = ""; eta = ""; stage = ""; notice = ""
         if cancelled {
             status = .cancelled
         } else if code == 0 {
@@ -160,6 +163,7 @@ final class DownloadItem: Identifiable {
             if !p.title.isEmpty { title = p.title }
             status = .downloading
             stage = ""
+            notice = ""
             return
         }
         if let f = YTDLP.parseFfmpeg(line) {
@@ -172,6 +176,7 @@ final class DownloadItem: Identifiable {
         }
 
         log.append(line)
+        if let n = YTDLP.retryNotice(line) { notice = n }
         if log.count > 3000 { log.removeFirst(log.count - 3000) }
 
         if line.hasPrefix(YTDLP.fileMarker) {

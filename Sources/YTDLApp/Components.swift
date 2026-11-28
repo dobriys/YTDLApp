@@ -302,6 +302,7 @@ struct ErrorBox: View {
 /// Журнал yt-dlp для одной загрузки.
 struct LogView: View {
     let item: DownloadItem
+    var onClose: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -313,6 +314,10 @@ struct LogView: View {
                     NSPasteboard.general.setString(fullText, forType: .string)
                 }
                 .buttonStyle(LinkButtonStyle())
+                Button("Закрыть", action: onClose)
+                    .buttonStyle(OutlineButtonStyle())
+                    .keyboardShortcut(.cancelAction)
+                    .padding(.leading, 12)
             }
             ScrollView {
                 Text(fullText.isEmpty ? "Пока пусто" : fullText)
@@ -322,8 +327,9 @@ struct LogView: View {
             }
             .defaultScrollAnchor(.bottom)
         }
-        .padding()
-        .frame(width: 640, height: 340)
+        .padding(20)
+        .frame(width: 720, height: 420)
+        .background(P.paper)
     }
 
     private var fullText: String {
