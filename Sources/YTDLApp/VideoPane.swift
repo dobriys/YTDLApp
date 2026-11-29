@@ -12,8 +12,8 @@ struct VideoPane: View {
                     header
                     content
                 }
-                .padding(.horizontal, 32)
-                .padding(.top, 6)
+                .padding(.horizontal, 24)
+                .padding(.top, 8)
                 .padding(.bottom, 24)
             }
             BottomBar()
@@ -23,7 +23,7 @@ struct VideoPane: View {
     @ViewBuilder private var header: some View {
         if state.isAnalyzing {
             HStack(spacing: 26) {
-                RoundedRectangle(cornerRadius: 18).fill(P.paper).frame(width: 380, height: 214)
+                RoundedRectangle(cornerRadius: 22).fill(P.paper).frame(width: 340, height: 192)
                     .overlay { ProgressView().controlSize(.large) }
                 Text("Получаю информацию…").font(.mulish(22, .semibold)).foregroundStyle(P.muted).fixedSize()
                 Spacer()
@@ -43,14 +43,34 @@ struct VideoPane: View {
         let single = info.map { !$0.isPlaylist } ?? false && state.urls.count == 1
 
         if !state.isAnalyzing && state.analyzeError == nil {
-            Text("Что скачать").font(.mulish(15, .semibold)).padding(.top, 22).padding(.bottom, 10)
+            HStack {
+                SectionTitle(text: "Что скачать")
+                Spacer()
+                Button {
+                    state.settingsTab = .format
+                    state.settingsOpen = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "sparkle").font(.system(size: 11, weight: .bold)).foregroundStyle(P.brandText)
+                        Text("Пресет: " + (state.selectedPreset?.name ?? "свой")).font(.mulish(12, .bold)).foregroundStyle(P.ink)
+                        Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(P.muted)
+                    }
+                    .padding(.horizontal, 12).frame(height: 30)
+                    .background(P.paper, in: Capsule())
+                    .overlay(Capsule().strokeBorder(P.line, lineWidth: 1))
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .help("Открыть настройки загрузки")
+            }
+            .padding(.top, 24).padding(.bottom, 12)
             Tickets(info: single ? info : nil, labelInfo: info)
 
             QuickRow(canCut: single && (info?.duration ?? 0) > 0)
-                .padding(.top, 12)
+                .padding(.top, 14)
 
             if single, let info, state.options.cutSection, let d = info.duration, d > 0 {
-                FragmentPicker(info: info, duration: d).padding(.top, 12)
+                FragmentPicker(info: info, duration: d).padding(.top, 14)
             }
         }
     }
@@ -61,50 +81,67 @@ private struct InfoHeader: View {
     let info: MediaInfo
 
     var body: some View {
-        HStack(alignment: .top, spacing: 26) {
+        HStack(alignment: .top, spacing: 24) {
             CoverView(url: info.thumbnailURL?.absoluteString)
-                .frame(width: 380, height: 214)
-                .clipShape(RoundedRectangle(cornerRadius: 18))
+                .frame(width: 340, height: 192)
+                .clipShape(RoundedRectangle(cornerRadius: 22))
                 .overlay(alignment: .bottomTrailing) {
                     if let badge = info.isPlaylist ? "\(info.itemCount) видео" : info.durationText {
-                        Text(badge).font(.mulish(13, .bold)).foregroundStyle(.white)
+                        Text(badge).font(.mulish(12, .bold)).foregroundStyle(.white)
                             .padding(.horizontal, 8).padding(.vertical, 3)
-                            .background(Color.black.opacity(0.65), in: RoundedRectangle(cornerRadius: 7))
-                            .padding(10)
+                            .background(Color.black.opacity(0.65), in: RoundedRectangle(cornerRadius: 8))
+                            .padding(12)
                     }
                 }
             VStack(alignment: .leading, spacing: 0) {
-                Text(info.title ?? "Без названия").font(.mulish(24, .semibold)).lineLimit(3).textSelection(.enabled)
+                if let site {
+                    Text(site).font(.mulish(12, .bold)).foregroundStyle(P.secondary)
+                        .padding(.horizontal, 10).padding(.vertical, 4)
+                        .background(P.subtle, in: Capsule())
+                        .padding(.bottom, 10)
+                }
+                Text(info.title ?? "Без названия").font(.nunito(32)).lineLimit(3).textSelection(.enabled)
                 if let author = info.uploader ?? info.channel {
-                    Text(author).font(.mulish(16)).foregroundStyle(P.muted).padding(.top, 6)
+                    HStack(spacing: 8) {
+                        Circle().fill(P.heroGradient).frame(width: 20, height: 20)
+                        Text(author).font(.mulish(13, .bold))
+                    }
+                    .padding(.top, 10)
                 }
                 FlowLayout(spacing: 8) {
                     ForEach(facts, id: \.self) { f in
-                        Text(f).font(.mulish(13, .semibold)).foregroundStyle(P.muted)
-                            .padding(.horizontal, 10).padding(.vertical, 6)
-                            .background(P.paper, in: RoundedRectangle(cornerRadius: 9))
+                        Text(f).font(.mulish(13, .semibold)).foregroundStyle(P.secondary)
+                            .padding(.horizontal, 14).frame(height: 32)
+                            .background(P.paper, in: Capsule())
+                            .overlay(Capsule().strokeBorder(P.line, lineWidth: 1))
                     }
                 }
-                .padding(.top, 18)
+                .padding(.top, 14)
                 // Возврат на первый экран, где вводится ссылка.
-                Button("Вставить другую ссылку") { state.closeLink() }
-                    .buttonStyle(OutlineButtonStyle())
-                    .padding(.top, 18)
-                    .background {
-                        // ⇧⌘V по-прежнему сразу вставляет новую ссылку из буфера.
-                        Button("") { state.pasteAndAnalyze() }
-                            .keyboardShortcut("v", modifiers: [.command, .shift])
-                            .hidden()
-                    }
+                HStack(spacing: 10) {
+                    Text("Не то видео?").font(.mulish(13)).foregroundStyle(P.muted)
+                    Button("Вставить другую ссылку") { state.closeLink() }
+                        .buttonStyle(OutlineButtonStyle())
+                }
+                .padding(.top, 14)
+                .background {
+                    // ⇧⌘V по-прежнему сразу вставляет новую ссылку из буфера.
+                    Button("") { state.pasteAndAnalyze() }
+                        .keyboardShortcut("v", modifiers: [.command, .shift])
+                        .hidden()
+                }
             }
-            .padding(.top, 6)
+            .padding(.top, 2)
             Spacer(minLength: 0)
         }
     }
 
+    private var site: String? {
+        info.extractorKey.map { $0 == "Youtube" || $0 == "YoutubeTab" ? "YouTube" : $0 }
+    }
+
     private var facts: [String] {
         var f: [String] = []
-        if let site = info.extractorKey { f.append(site == "Youtube" || site == "YoutubeTab" ? "YouTube" : site) }
         if let h = info.videoFormats.compactMap(\.height).max() { f.append("до \(h)p") }
         if !info.subtitleLanguages.isEmpty { f.append("субтитры: " + info.subtitleLanguages.prefix(4).joined(separator: ", ")) }
         if info.isPlaylist { f.append("плейлист") }
@@ -125,7 +162,7 @@ private struct ManyLinks: View {
                 }
             }
             .padding(.horizontal, 16)
-            .background(P.paper, in: RoundedRectangle(cornerRadius: 14))
+            .background(P.paper, in: RoundedRectangle(cornerRadius: 20))
             HStack {
                 Hint(text: "Каждая ссылка скачается отдельно с одними и теми же настройками.")
                 Spacer()
@@ -144,7 +181,7 @@ private struct Tickets: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 ForEach(state.presets) { p in
                     let o = state.options.applying(p.options)
                     Ticket(
@@ -153,7 +190,7 @@ private struct Tickets: View {
                         size: info?.estimateSize(o).map { "~" + formatBytes($0) },
                         selected: state.selectedPresetID == p.id
                     ) { state.applyPreset(p) }
-                    .frame(width: 134)
+                    .frame(width: 156)
                 }
             }
         }
@@ -167,33 +204,43 @@ private struct QuickRow: View {
     var body: some View {
         @Bindable var s = state
         let o = state.options
-        HStack(spacing: 10) {
+        HStack(spacing: 16) {
             if canCut {
                 Toggle(isOn: $s.options.cutSection) {
-                    Text("Только фрагмент").font(.mulish(15)).fixedSize().frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: 10) {
+                        Image(systemName: "scissors").foregroundStyle(o.cutSection ? P.brandText : P.muted)
+                        Text("Только фрагмент").font(.mulish(14, .semibold)).fixedSize()
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .toggleStyle(.switch).tint(P.crimson).controlSize(.small)
-                .padding(.horizontal, 16).frame(height: 50)
-                .background(P.paper, in: RoundedRectangle(cornerRadius: 14))
+                .toggleStyle(.switch).tint(P.controlOn).controlSize(.small)
+                divider
             }
-            pill("Субтитры", o.writeSubs || o.autoSubs ? (o.subLangs.isEmpty ? "все" : o.subLangs) : "не нужны") {
+            cell("captions.bubble", "Субтитры", o.writeSubs || o.autoSubs ? (o.subLangs.isEmpty ? "все" : o.subLangs) : "не нужны") {
                 state.settingsTab = .subtitles
                 state.settingsOpen = true
             }
-            pill("Папка", (state.options.outputDir as NSString).lastPathComponent) { chooseFolder() }
+            divider
+            cell("folder", "Папка", (state.options.outputDir as NSString).lastPathComponent) { chooseFolder() }
         }
+        .padding(.horizontal, 20).frame(height: 58)
+        .background(P.paper, in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(P.line, lineWidth: 1))
     }
 
-    private func pill(_ title: String, _ value: String, action: @escaping () -> Void) -> some View {
+    private var divider: some View { Rectangle().fill(P.line).frame(width: 1, height: 28) }
+
+    private func cell(_ icon: String, _ title: String, _ value: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack {
-                Text(title).font(.mulish(15)).foregroundStyle(P.ink).fixedSize()
+            HStack(spacing: 10) {
+                Image(systemName: icon).foregroundStyle(P.muted)
+                Text(title).font(.mulish(14, .semibold)).foregroundStyle(P.ink).fixedSize()
                 Spacer(minLength: 8)
-                Text(value + " ›").font(.mulish(14)).foregroundStyle(P.muted).lineLimit(1)
+                Text(value).font(.mulish(13)).foregroundStyle(P.muted).lineLimit(1)
+                Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold)).foregroundStyle(P.muted)
             }
-            .padding(.horizontal, 16).frame(height: 50)
-            .background(P.paper, in: RoundedRectangle(cornerRadius: 14))
-            .contentShape(RoundedRectangle(cornerRadius: 14))
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -217,7 +264,15 @@ private struct FragmentPicker: View {
     var body: some View {
         let start = min(max(parseTime(state.options.sectionStart) ?? 0, 0), duration)
         let end = min(max(parseTime(state.options.sectionEnd) ?? duration, start), duration)
-        VStack(spacing: 8) {
+        VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                Image(systemName: "scissors").foregroundStyle(P.brandText)
+                Text("Фрагмент").font(.mulish(14, .bold))
+                Spacer()
+                Text(formatTime(end - start) + " из " + formatTime(duration)).font(.mulish(12, .bold)).foregroundStyle(P.brandText)
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                    .background(P.brandSoft, in: Capsule())
+            }
             GeometryReader { g in
                 let w = g.size.width
                 let x0 = w * start / duration
@@ -225,11 +280,14 @@ private struct FragmentPicker: View {
                 ZStack(alignment: .topLeading) {
                     HStack(spacing: 2) {
                         ForEach(0..<10, id: \.self) { _ in
-                            CoverView(url: info.thumbnailURL?.absoluteString).brightness(-0.25).saturation(0.6)
+                            CoverView(url: info.thumbnailURL?.absoluteString)
                         }
                     }
-                    RoundedRectangle(cornerRadius: 11)
-                        .strokeBorder(P.crimson, lineWidth: 3)
+                    // Вне фрагмента — затемнено.
+                    Rectangle().fill(.black.opacity(0.55)).frame(width: max(x0, 0))
+                    Rectangle().fill(.black.opacity(0.55)).frame(width: max(w - x1, 0)).offset(x: x1)
+                    RoundedRectangle(cornerRadius: 10)
+                        .strokeBorder(P.brand, lineWidth: 3)
                         .frame(width: max(x1 - x0, 6), height: g.size.height)
                         .offset(x: x0)
                     handle.offset(x: x0 - 6, y: g.size.height / 2 - 14)
@@ -250,11 +308,14 @@ private struct FragmentPicker: View {
                 (Text("по ") + Text(formatTime(end)).bold()).font(.mulish(13))
             }
         }
+        .padding(16)
+        .background(P.paper, in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(P.line, lineWidth: 1))
     }
 
     private var handle: some View {
-        RoundedRectangle(cornerRadius: 4).fill(.white)
-            .frame(width: 12, height: 28)
+        RoundedRectangle(cornerRadius: 5).fill(.white)
+            .frame(width: 12, height: 30)
             .shadow(color: .black.opacity(0.3), radius: 3)
             .contentShape(Rectangle().inset(by: -8))
     }
@@ -281,20 +342,22 @@ private struct BottomBar: View {
             if o.cutSection && info != nil { return "Скачать фрагмент \(label)" }
             return "Скачать \(label)"
         }()
-        HStack(spacing: 18) {
+        // Тёмная плавающая панель: команда для терминала и синяя кнопка.
+        HStack(spacing: 12) {
+            Image(systemName: "terminal").font(.system(size: 13, weight: .semibold)).foregroundStyle(P.onInverse.opacity(0.6))
             Text(state.commandPreview)
                 .font(.system(size: 11.5, design: .monospaced))
-                .foregroundStyle(P.muted)
+                .foregroundStyle(P.onInverse.opacity(0.75))
                 .lineLimit(1).truncationMode(.middle)
                 .textSelection(.enabled)
                 .help(state.commandPreview)
-            Button("Скопировать") {
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(state.commandPreview, forType: .string)
-            }
-            .buttonStyle(LinkButtonStyle())
+            } label: { Image(systemName: "doc.on.doc") }
+            .buttonStyle(CircleIconButtonStyle(size: 32, fill: .clear, tint: P.onInverse.opacity(0.7)))
             .help("Скопировать команду для терминала")
-            Spacer(minLength: 0)
             Button { state.enqueue() } label: {
                 HStack(spacing: 10) {
                     Image(systemName: "arrow.down.to.line")
@@ -303,13 +366,15 @@ private struct BottomBar: View {
                 }
                 .fixedSize()
             }
-            .buttonStyle(PrimaryButtonStyle())
+            .buttonStyle(PrimaryButtonStyle(height: 50))
             .keyboardShortcut(.return, modifiers: .command)
             .disabled(state.urls.isEmpty || state.executable == nil || state.isAnalyzing)
         }
-        .padding(.horizontal, 32)
-        .padding(.vertical, 16)
-        .background(P.mist)
-        .overlay(alignment: .top) { Rectangle().fill(P.line).frame(height: 1) }
+        .padding(.leading, 22).padding(.trailing, 6).padding(.vertical, 6)
+        .background(P.inverse, in: Capsule())
+        .shadow(color: .black.opacity(0.18), radius: 18, y: 8)
+        .padding(.horizontal, 24)
+        .padding(.bottom, 20)
+        .padding(.top, 4)
     }
 }

@@ -9,34 +9,31 @@ struct SettingsInspector: View {
         @Bindable var s = state
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("Настройки загрузки").font(.nunito(26))
+                Text("Настройки загрузки").font(.nunito(24))
                 Spacer()
-                Button { state.settingsOpen = false } label: {
-                    Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(P.muted)
-                        .frame(width: 26, height: 26).background(P.mist, in: Circle())
-                }
-                .buttonStyle(.plain)
+                Button { state.settingsOpen = false } label: { Image(systemName: "xmark") }
+                .buttonStyle(CircleIconButtonStyle(size: 32))
                 .keyboardShortcut(.cancelAction)
                 .help("Закрыть (Esc)")
             }
-            PresetLine().padding(.top, 12)
+            PresetLine().padding(.top, 14)
 
-            HStack(spacing: 4) {
+            HStack(spacing: 2) {
                 ForEach(AppState.SettingsTab.allCases) { tab in
                     let on = state.settingsTab == tab
                     Button { state.settingsTab = tab } label: {
-                        Text(tab.rawValue).font(.mulish(12.5, .semibold)).lineLimit(1).fixedSize()
+                        Text(tab.rawValue).font(.mulish(12.5, on ? .bold : .semibold)).lineLimit(1).fixedSize()
                             .foregroundStyle(on ? P.ink : P.muted)
-                            .frame(maxWidth: .infinity).frame(height: 28)
-                            .background(on ? P.paper : .clear, in: RoundedRectangle(cornerRadius: 8))
-                            .shadow(color: on ? .black.opacity(0.08) : .clear, radius: 2, y: 1)
-                            .contentShape(Rectangle())
+                            .frame(maxWidth: .infinity).frame(height: 30)
+                            .background(on ? P.paper : .clear, in: Capsule())
+                            .shadow(color: on ? .black.opacity(0.08) : .clear, radius: 3, y: 1)
+                            .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
                 }
             }
             .padding(4)
-            .background(P.mist, in: RoundedRectangle(cornerRadius: 11))
+            .background(P.subtle, in: Capsule())
             .padding(.top, 14)
 
             ScrollView {
@@ -52,8 +49,8 @@ struct SettingsInspector: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 14)
+        .padding(.horizontal, 20)
+        .padding(.top, 20)
     }
 }
 
@@ -63,7 +60,7 @@ private struct Group2<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.mulish(14, .semibold))
+            Text(title).font(.mulish(12, .bold)).foregroundStyle(P.muted)
             content
         }
         .padding(.top, 16)
@@ -82,8 +79,8 @@ private struct Field: View {
             TextField("", text: $text, prompt: Text(prompt).foregroundStyle(P.muted))
                 .textFieldStyle(.plain)
                 .font(mono ? .system(size: 13, design: .monospaced) : .mulish(14))
-                .padding(.horizontal, 10).frame(height: 32)
-                .background(P.mist, in: RoundedRectangle(cornerRadius: 9))
+                .padding(.horizontal, 12).frame(height: 34)
+                .background(P.subtle, in: RoundedRectangle(cornerRadius: 12))
         }
     }
 }
@@ -98,7 +95,8 @@ private struct PresetLine: View {
     @State private var confirmDelete = false
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
+            Image(systemName: "sparkle").font(.system(size: 13, weight: .bold)).foregroundStyle(P.brandText)
             Menu {
                 ForEach(state.presets) { preset in
                     Toggle(preset.name, isOn: Binding(
@@ -129,8 +127,8 @@ private struct PresetLine: View {
                     .help("Записать текущие настройки в «\(preset.name)»")
             }
         }
-        .padding(.horizontal, 12).frame(height: 40)
-        .background(P.mist, in: RoundedRectangle(cornerRadius: 12))
+        .padding(.horizontal, 14).frame(height: 46)
+        .background(P.brandSoft, in: RoundedRectangle(cornerRadius: 18))
         .alert(nameDialog == .rename ? "Переименовать пресет" : "Новый пресет",
                isPresented: Binding(get: { nameDialog != nil }, set: { if !$0 { nameDialog = nil } })) {
             TextField("Название", text: $name)
@@ -234,6 +232,8 @@ private struct SubtitlesSection: View {
                 ToggleRow(title: "Субтитры автора", isOn: $s.options.writeSubs)
                 ToggleRow(title: "Автоматические субтитры", isOn: $s.options.autoSubs)
             }
+            .padding(.horizontal, 14)
+            .background(P.raised, in: RoundedRectangle(cornerRadius: 16))
         }
         Group2(title: "Языки") {
             Choices(options: shown, isOn: { current.contains($0) }, title: { $0 == "+" ? "Добавить" : languageNames[$0] ?? $0 }, enabled: enabled) { lang in
@@ -281,6 +281,8 @@ private struct ProcessingSection: View {
                 ToggleRow(title: "Добавить главы", isOn: $s.options.embedChapters)
                 ToggleRow(title: "Вырезать рекламные вставки (SponsorBlock)", isOn: $s.options.sponsorBlock)
             }
+            .padding(.horizontal, 14)
+            .background(P.raised, in: RoundedRectangle(cornerRadius: 16))
         }
         Group2(title: "Фрагмент") {
             ToggleRow(title: "Скачать только фрагмент", isOn: $s.options.cutSection)

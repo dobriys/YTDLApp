@@ -23,15 +23,23 @@ struct DownloadsSidebar: View {
                 if let hero {
                     Hero(item: hero).padding(.top, 14)
                 } else if rest.isEmpty {
-                    Hint(text: "Сейчас ничего не качается.").padding(.top, 8)
+                    HStack(spacing: 12) {
+                        Image(systemName: "arrow.down.to.line").font(.system(size: 14, weight: .semibold)).foregroundStyle(P.muted)
+                            .frame(width: 36, height: 36).background(P.paper, in: Circle())
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Сейчас ничего не качается").font(.mulish(13, .bold))
+                            Text("Вставьте ссылку слева").font(.mulish(12)).foregroundStyle(P.muted)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(14)
+                    .background(P.raised, in: RoundedRectangle(cornerRadius: 18))
+                    .padding(.top, 14)
                 }
 
                 if !rest.isEmpty {
                     SectionTitle(text: hero == nil ? "В работе" : "Дальше").padding(.top, 20).padding(.bottom, 2)
-                    ForEach(Array(rest.enumerated()), id: \.element.id) { i, item in
-                        if i > 0 { Divider().overlay(P.line) }
-                        QueueRow(item: item)
-                    }
+                    ForEach(rest) { item in QueueRow(item: item) }
                 }
 
                 if !state.history.isEmpty {
@@ -40,10 +48,7 @@ struct DownloadsSidebar: View {
                         Spacer()
                     }
                     .padding(.top, 20).padding(.bottom, 2)
-                    ForEach(Array(state.history.enumerated()), id: \.element.id) { i, e in
-                        if i > 0 { Divider().overlay(P.line) }
-                        HistoryRow(entry: e)
-                    }
+                    ForEach(state.history) { e in HistoryRow(entry: e) }
                 }
             }
             .padding(20)
@@ -51,49 +56,70 @@ struct DownloadsSidebar: View {
     }
 }
 
-/// Текущая загрузка: обложка закрашивается по мере скачивания.
+/// Текущая загрузка: синяя градиентная карточка, как «главная» карточка в Loopra.
 private struct Hero: View {
     let item: DownloadItem
     @State private var showLog = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ZStack(alignment: .bottomLeading) {
-                if item.status == .processing {
-                    CoverView(url: item.thumbnail).overlay { Stripes() }
-                } else {
-                    DevelopingCover(url: item.thumbnail, progress: item.progress)
-                }
-                Text(item.status == .processing ? "Почти" : "\(Int(item.progress * 100))%")
-                    .font(.nunito(52))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.35), radius: 8)
-                    .padding(.leading, 14).padding(.bottom, 2)
-            }
-            .frame(height: 169)
-            .clipShape(RoundedRectangle(cornerRadius: 16))
-
-            Text(item.title).font(.mulish(15, .semibold)).lineLimit(2).padding(.top, 10)
+        let processing = item.status == .processing
+        VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                Text(line).font(.mulish(13)).foregroundStyle(item.notice.isEmpty ? P.muted : P.crimson).lineLimit(3)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 4)
+                HStack(spacing: 6) {
+                    Circle().fill(item.notice.isEmpty ? Color(red: 0.46, green: 0.88, blue: 0.65) : Color(red: 0.99, green: 0.69, blue: 0.13))
+                        .frame(width: 7, height: 7)
+                    Text(processing ? "Обработка" : "Скачивается").font(.mulish(12, .bold))
+                }
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .background(.white.opacity(0.18), in: Capsule())
+                Spacer()
                 Button { showLog = true } label: { Image(systemName: "doc.text") }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(CircleIconButtonStyle(size: 30, fill: .white.opacity(0.2), tint: .white))
                     .help("Журнал yt-dlp")
                     .sheet(isPresented: $showLog) { LogView(item: item, onClose: { showLog = false }) }
-                Button("Остановить") { item.cancel() }.buttonStyle(OutlineButtonStyle())
+                Button { item.cancel() } label: { Image(systemName: "xmark") }
+                    .buttonStyle(CircleIconButtonStyle(size: 30, fill: .white.opacity(0.2), tint: .white))
+                    .help("Остановить")
             }
-            .padding(.top, 6)
+
+            Text(item.title).font(.mulish(14, .bold)).lineLimit(1).truncationMode(.middle)
+
+            HStack(alignment: .lastTextBaseline) {
+                Text(processing ? "Почти" : "\(Int(item.progress * 100))%").font(.nunito(56))
+                Spacer(minLength: 8)
+                VStack(alignment: .trailing, spacing: 2) {
+                    if !item.speed.isEmpty && !processing { Text(item.speed).font(.mulish(13, .bold)) }
+                    Text(line).font(.mulish(12)).opacity(0.8).multilineTextAlignment(.trailing).lineLimit(3)
+                }
+            }
+
+            // Деления прогресса.
+            HStack(spacing: 4) {
+                ForEach(0..<10, id: \.self) { i in
+                    Capsule().fill(.white.opacity(Double(i) < (processing ? 10 : item.progress * 10).rounded() ? 1 : 0.25))
+                        .frame(height: 6)
+                }
+            }
         }
+        .foregroundStyle(.white)
+        .padding(18)
+        .background {
+            ZStack(alignment: .topTrailing) {
+                P.heroGradient
+                Circle().fill(.white.opacity(0.12)).frame(width: 220, height: 220).offset(x: 60, y: -90)
+                if processing { Stripes().opacity(0.4) }
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 24))
+        .shadow(color: P.brand.opacity(0.35), radius: 16, y: 8)
     }
 
     private var line: String {
-        if item.status == .processing { return item.stage.isEmpty ? "Обработка" : item.stage }
+        if item.status == .processing { return item.stage.isEmpty ? "Склеиваю и сохраняю" : item.stage }
         if !item.notice.isEmpty { return item.notice + ". Помогает VPN." }
-        let parts = [item.speed, item.eta.isEmpty ? "" : "осталось \(item.eta)", item.position.isEmpty ? "" : "элемент \(item.position)"]
+        let parts = [item.eta.isEmpty ? "" : "ещё \(item.eta)", item.position.isEmpty ? "" : "элемент \(item.position)"]
             .filter { !$0.isEmpty }
-        return parts.isEmpty ? "Подключаюсь…" : parts.joined(separator: ", ")
+        return parts.isEmpty ? (item.speed.isEmpty ? "Подключаюсь…" : "") : parts.joined(separator: " · ")
     }
 }
 
@@ -106,10 +132,10 @@ private struct QueueRow: View {
         HStack(spacing: 12) {
             ItemThumb(item: item)
             VStack(alignment: .leading, spacing: 2) {
-                Text(item.title).font(.mulish(14, .semibold)).lineLimit(1).truncationMode(.middle)
+                Text(item.title).font(.mulish(13, .bold)).lineLimit(1).truncationMode(.middle)
                 Text(item.status == .waiting ? "В очереди" : item.statusLine)
                     .font(.mulish(12.5, item.status == .processing || item.status == .failed ? .semibold : .regular))
-                    .foregroundStyle(item.status == .failed ? P.crimson : item.status == .processing ? P.wine : P.muted)
+                    .foregroundStyle(item.status == .failed ? P.danger : item.status == .processing ? P.brandText : P.muted)
                     .lineLimit(2)
                     .textSelection(.enabled)
             }
@@ -119,7 +145,7 @@ private struct QueueRow: View {
                     .buttonStyle(.borderless).help("Повторить")
             }
         }
-        .padding(.vertical, 9)
+        .padding(.vertical, 6)
         .contentShape(Rectangle())
         .contextMenu {
             if !item.isFinished { Button("Остановить") { item.cancel() } }
@@ -138,19 +164,19 @@ private struct HistoryRow: View {
     var body: some View {
         HStack(spacing: 12) {
             CoverView(url: entry.thumbnail)
-                .frame(width: 72, height: 42)
-                .clipShape(RoundedRectangle(cornerRadius: 9))
+                .frame(width: 60, height: 40)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 2) {
-                Text(entry.title).font(.mulish(14, .semibold)).lineLimit(1).truncationMode(.middle)
+                Text(entry.title).font(.mulish(13, .bold)).lineLimit(1).truncationMode(.middle)
                 Text([entry.label, formatBytes(Double(entry.bytes))].filter { !$0.isEmpty }.joined(separator: ", "))
-                    .font(.mulish(12.5)).foregroundStyle(P.muted)
+                    .font(.mulish(12)).foregroundStyle(P.muted)
             }
             Spacer(minLength: 0)
             Button("Показать") { AppState.reveal([entry.path], fallback: (entry.path as NSString).deletingLastPathComponent) }
                 .buttonStyle(LinkButtonStyle())
                 .help("Показать в Finder")
         }
-        .padding(.vertical, 9)
+        .padding(.vertical, 6)
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { AppState.open(entry.path) }
         .help("Двойной щелчок — открыть")

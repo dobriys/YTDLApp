@@ -18,7 +18,7 @@ private enum ThumbCache {
     }
 }
 
-/// Обложка видео. Пока картинки нет — малиновый градиент.
+/// Обложка видео. Пока картинки нет — сине-фиолетовый градиент.
 struct CoverView: View {
     let url: String?
     var gray = false
@@ -26,7 +26,7 @@ struct CoverView: View {
 
     var body: some View {
         Color.clear
-            .background(LinearGradient(colors: [Color(red: 1, green: 0.54, blue: 0.42), Color(red: 0.85, green: 0.11, blue: 0.29), Color(red: 0.36, green: 0.07, blue: 0.25)],
+            .background(LinearGradient(colors: [Color(red: 0.33, green: 0.69, blue: 0.99), Color(red: 0.38, green: 0.45, blue: 0.95), Color(red: 0.21, green: 0.22, blue: 0.80)],
                                        startPoint: .topLeading, endPoint: .bottomTrailing))
             .overlay {
                 if let image {
@@ -95,14 +95,15 @@ struct ItemThumb: View {
             default: CoverView(url: item.thumbnail, gray: true)
             }
         }
-        .frame(width: 72, height: 42)
-        .clipShape(RoundedRectangle(cornerRadius: 9))
+        .frame(width: 60, height: 40)
+        .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 }
 
 // MARK: - Выбор
 
 /// «Билет» качества: крупная подпись, название пресета и примерный размер.
+/// Выбранный — синяя обводка, мягкая синяя подложка и галочка.
 struct Ticket: View {
     let label: String
     let kind: String
@@ -112,16 +113,25 @@ struct Ticket: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(label).font(.nunito(30)).foregroundStyle(selected ? P.wine : P.ink).lineLimit(1)
-                Text(kind).font(.mulish(12.5)).foregroundStyle(P.muted).lineLimit(2, reservesSpace: true)
-                Text(size ?? " ").font(.mulish(13, .bold)).foregroundStyle(selected ? P.wine : P.ink)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label).font(.nunito(32)).foregroundStyle(selected ? P.brandText : P.ink).lineLimit(1)
+                    .padding(.trailing, selected ? 18 : 0)
+                Text(kind).font(.mulish(12)).foregroundStyle(P.muted).lineLimit(2, reservesSpace: true)
+                Text(size ?? " ").font(.mulish(13, .bold)).foregroundStyle(selected ? P.brandText : P.secondary)
+                    .padding(.top, 10)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 14).padding(.vertical, 12)
-            .background(selected ? P.blush : P.paper, in: RoundedRectangle(cornerRadius: 16))
-            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(selected ? P.crimson : .clear, lineWidth: 2))
-            .contentShape(RoundedRectangle(cornerRadius: 16))
+            .padding(16)
+            .background(selected ? P.brandSoft : P.paper, in: RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(selected ? P.brandText : P.line, lineWidth: selected ? 2 : 1))
+            .overlay(alignment: .topTrailing) {
+                if selected {
+                    Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy)).foregroundStyle(.white)
+                        .frame(width: 22, height: 22).background(P.brand, in: Circle())
+                        .padding(12)
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: 20))
         }
         .buttonStyle(.plain)
     }
@@ -183,11 +193,12 @@ struct Choices<T: Hashable>: View {
                 let on = isOn(o)
                 Button { pick(o) } label: {
                     Text(title(o))
-                        .font(.mulish(13.5, .semibold))
-                        .foregroundStyle(!enabled ? P.muted : on ? P.mist : P.ink)
+                        .font(.mulish(13, on ? .bold : .semibold))
+                        .foregroundStyle(!enabled ? P.muted : on ? P.onControl : P.secondary)
                         .padding(.horizontal, 12).frame(height: 32)
-                        .background(on ? P.ink : P.mist, in: RoundedRectangle(cornerRadius: 10))
-                        .contentShape(RoundedRectangle(cornerRadius: 10))
+                        .background(on && enabled ? P.controlOn : P.paper, in: Capsule())
+                        .overlay(Capsule().strokeBorder(on && enabled ? .clear : P.line, lineWidth: 1))
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 .disabled(!enabled)
@@ -207,50 +218,106 @@ struct ToggleRow: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .toggleStyle(.switch)
-        .tint(P.crimson)
+        .tint(P.controlOn)
         .controlSize(.small)
         .disabled(!enabled)
-        .frame(minHeight: 36)
+        .frame(minHeight: 38)
     }
 }
 
 // MARK: - Кнопки
 
-/// Главная кнопка: малиновая «пилюля».
+/// Главная кнопка: синяя «пилюля» со свечением.
 struct PrimaryButtonStyle: ButtonStyle {
+    var height: CGFloat = 54
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.mulish(17, .bold))
+            .font(.mulish(height < 50 ? 15 : 16, .bold))
             .foregroundStyle(.white)
-            .padding(.horizontal, 26).frame(height: 54)
-            .background(enabled ? P.crimson : P.muted.opacity(0.5), in: Capsule())
-            .shadow(color: enabled ? P.crimson.opacity(0.3) : .clear, radius: 12, y: 6)
+            .padding(.horizontal, height < 50 ? 20 : 26).frame(height: height)
+            .background(enabled ? P.brand : P.muted.opacity(0.5), in: Capsule())
+            .shadow(color: enabled ? P.brand.opacity(0.35) : .clear, radius: 14, y: 6)
             .opacity(configuration.isPressed ? 0.85 : 1)
     }
 }
 
-/// Тонкая кнопка с рамкой: «Остановить», «Выбрать…».
+/// Чёрная «пилюля», как основная кнопка в Loopra: «Открыть».
+struct InverseButtonStyle: ButtonStyle {
+    var height: CGFloat = 54
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.mulish(16, .bold))
+            .foregroundStyle(enabled ? P.onInverse : P.paper)
+            .padding(.horizontal, 26).frame(height: height)
+            .background(enabled ? P.inverse : P.muted.opacity(0.5), in: Capsule())
+            .opacity(configuration.isPressed ? 0.85 : 1)
+    }
+}
+
+/// Белая «пилюля» с тонкой рамкой: «Остановить», «Выбрать…».
 struct OutlineButtonStyle: ButtonStyle {
+    var height: CGFloat = 32
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.mulish(13, .bold))
             .foregroundStyle(P.ink)
-            .padding(.horizontal, 12).frame(height: 28)
+            .padding(.horizontal, 14).frame(height: height)
             .background(P.paper, in: Capsule())
-            .overlay(Capsule().strokeBorder(P.line, lineWidth: 1.5))
+            .overlay(Capsule().strokeBorder(P.line, lineWidth: 1))
+            .contentShape(Capsule())
             .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
 
-/// Текстовая малиновая кнопка: «Показать», «Скопировать».
+/// Текстовая синяя кнопка: «Показать», «Очистить».
 struct LinkButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.mulish(13, .semibold))
-            .foregroundStyle(P.crimson)
+            .font(.mulish(13, .bold))
+            .foregroundStyle(P.brandText)
             .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+/// Круглая кнопка-значок: закрыть, журнал, пауза.
+struct CircleIconButtonStyle: ButtonStyle {
+    var size: CGFloat = 32
+    var fill: Color = P.raised
+    var tint: Color = P.secondary
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: size * 0.38, weight: .semibold))
+            .foregroundStyle(tint)
+            .frame(width: size, height: size)
+            .background(fill, in: Circle())
+            .overlay(Circle().strokeBorder(fill == .clear ? .clear : P.line.opacity(0.6), lineWidth: 1))
+            .contentShape(Circle())
+            .opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
+/// Значок приложения в заголовке: синий квадрат со стрелкой.
+struct AppMark: View {
+    var body: some View {
+        Image(systemName: "arrow.down.to.line")
+            .font(.system(size: 14, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: 28, height: 28)
+            .background(P.heroGradient, in: RoundedRectangle(cornerRadius: 8))
+    }
+}
+
+/// Карточка: белая подложка, скругление 24, мягкая тень.
+extension View {
+    func card(_ radius: CGFloat = 24, fill: Color = P.paper) -> some View {
+        background(fill, in: RoundedRectangle(cornerRadius: radius))
+            .shadow(color: .black.opacity(0.05), radius: 10, y: 3)
     }
 }
 
@@ -262,16 +329,16 @@ struct Kbd: View {
     var body: some View {
         Text(text)
             .font(.mulish(11.5, .bold))
-            .foregroundStyle(onAccent ? .white : P.muted)
-            .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(onAccent ? Color.white.opacity(0.2) : P.mist, in: RoundedRectangle(cornerRadius: 5))
+            .foregroundStyle(onAccent ? .white : P.secondary)
+            .padding(.horizontal, 7).padding(.vertical, 3)
+            .background(onAccent ? Color.white.opacity(0.2) : P.subtle, in: Capsule())
     }
 }
 
 struct SectionTitle: View {
     let text: String
     var body: some View {
-        Text(text).font(.mulish(15, .semibold)).foregroundStyle(P.ink)
+        Text(text).font(.mulish(15, .bold)).foregroundStyle(P.ink)
     }
 }
 
@@ -288,14 +355,14 @@ struct ErrorBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(text).font(.mulish(14)).foregroundStyle(P.wine).textSelection(.enabled).lineLimit(6)
+            Text(text).font(.mulish(14)).foregroundStyle(P.danger).textSelection(.enabled).lineLimit(6)
             if let action {
                 Button(action.0, action: action.1).buttonStyle(OutlineButtonStyle())
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(P.blush, in: RoundedRectangle(cornerRadius: 14))
+        .background(P.dangerSoft, in: RoundedRectangle(cornerRadius: 20))
     }
 }
 

@@ -18,23 +18,33 @@ struct ContentView: View {
                 return true
             } isTargeted: { dropTargeted = $0 }
 
+            // Справа — отдельная белая карточка, как в Loopra.
             if state.settingsOpen {
                 SettingsInspector()
-                    .frame(width: 400)
-                    .background(P.paper)
-                    .overlay(alignment: .leading) { Rectangle().fill(P.line).frame(width: 1) }
+                    .frame(width: 380)
+                    .frame(maxHeight: .infinity)
+                    .card()
+                    .clipShape(RoundedRectangle(cornerRadius: 24))
+                    .padding([.trailing, .bottom], 20)
             } else if showSide {
                 DownloadsSidebar()
                     .frame(width: 340)
-                    .background(P.paper)
-                    .overlay(alignment: .leading) { Rectangle().fill(P.line).frame(width: 1) }
+                    .frame(maxHeight: .infinity)
+                    .card()
+                    .clipShape(RoundedRectangle(cornerRadius: 24))
+                    .padding([.trailing, .bottom], 20)
             }
         }
+        .padding(.top, 4)
         .background(P.mist)
         .containerBackground(P.mist, for: .window)
         .toolbar {
             ToolbarItem(placement: .navigation) {
-                Text("Загрузчик").font(.nunito(24)).foregroundStyle(P.ink).padding(.leading, 4)
+                HStack(spacing: 10) {
+                    AppMark()
+                    Text("Загрузчик").font(.nunito(22)).foregroundStyle(P.ink)
+                }
+                .padding(.leading, 4)
             }
             if #available(macOS 26.0, *) {
                 // Без него кнопки прижимаются к названию, а не к правому краю.
@@ -42,12 +52,19 @@ struct ContentView: View {
             }
             ToolbarItemGroup(placement: .automatic) {
                 if !state.version.isEmpty {
-                    Text("yt-dlp \(state.version)").font(.mulish(12.5)).foregroundStyle(P.muted)
+                    Text("yt-dlp \(state.version)").font(.mulish(12, .bold)).foregroundStyle(P.secondary)
+                        .padding(.horizontal, 10).padding(.vertical, 4)
+                        .background(P.subtle, in: Capsule())
                 }
                 Button {
                     state.settingsOpen.toggle()
                 } label: {
+                    // Открытые настройки — чёрная «пилюля», как выбранный фильтр в Loopra.
                     Label("Настройки", systemImage: "slider.horizontal.3").labelStyle(.titleAndIcon)
+                        .font(.mulish(13, .bold))
+                        .foregroundStyle(state.settingsOpen ? P.onInverse : P.ink)
+                        .padding(.horizontal, 12).padding(.vertical, 5)
+                        .background(state.settingsOpen ? P.inverse : .clear, in: Capsule())
                 }
                 .help("Настройки загрузки")
                 .keyboardShortcut(",", modifiers: [.command, .shift])
@@ -63,6 +80,6 @@ struct ContentView: View {
         .onChange(of: state.options) { state.saveOptions() }
         .font(.mulish(14))
         .foregroundStyle(P.ink)
-        .tint(P.crimson)
+        .tint(P.brand)
     }
 }

@@ -22,9 +22,10 @@ squircle.fill()
 ctx.restoreGState()
 
 NSGradient(colors: [
-    NSColor(red: 1.00, green: 0.42, blue: 0.36, alpha: 1),
-    NSColor(red: 0.86, green: 0.11, blue: 0.29, alpha: 1),
-    NSColor(red: 0.55, green: 0.06, blue: 0.30, alpha: 1),
+    // Синий градиент Loopra: светлый сверху, глубокий снизу.
+    NSColor(red: 0.33, green: 0.69, blue: 0.99, alpha: 1),
+    NSColor(red: 0.08, green: 0.44, blue: 0.94, alpha: 1),
+    NSColor(red: 0.04, green: 0.25, blue: 0.72, alpha: 1),
 ])!.draw(in: squircle, angle: -90)
 
 // Лёгкий блик сверху.
@@ -79,7 +80,7 @@ play.line(to: NSPoint(x: 580, y: 630))
 play.close()
 play.lineJoinStyle = .round
 play.lineWidth = 18
-NSColor(red: 0.90, green: 0.20, blue: 0.32, alpha: 1).set()
+NSColor(red: 0.10, green: 0.40, blue: 0.90, alpha: 1).set()
 play.fill()
 play.stroke()
 
